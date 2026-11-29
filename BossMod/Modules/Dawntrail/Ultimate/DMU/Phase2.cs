@@ -78,6 +78,7 @@ sealed class ForsakenShapes(BossModule module) : BossComponent(module)
 
     public enum Shape { None, Spread, Cone, Stack }
     public Shape[] shapes = new Shape[8];
+    public bool[] isFlexing = new bool[8];
     public enum TowerRole { Unknown, Helper, Taker }
 
     public BitMask swSoakers;
@@ -151,6 +152,7 @@ sealed class ForsakenShapes(BossModule module) : BossComponent(module)
         seSoakers = default;
         supportHelpers = default;
         dpsHelpers = default;
+        Array.Clear(isFlexing);
 
         var slots = partyConfig.SlotsPerAssignment(Raid);
         if (slots.Length == 0)
@@ -244,6 +246,7 @@ sealed class ForsakenShapes(BossModule module) : BossComponent(module)
                         // If the pairs has the same shape, an adjustment is needed
                         if (shapeA == shapeB)
                         {
+                            isFlexing[slotPlayer1] = true;
                             // If supports are the same shape, MT/OT has to go to the SE tower
                             if (pair.isSupport)
                             {
@@ -354,6 +357,7 @@ sealed class ForsakenShapes(BossModule module) : BossComponent(module)
                     // If the pairs have the same shape, an adjustment is needed
                     if (shapeA == shapeB)
                     {
+                        isFlexing[slotPlayer1] = true;
                         // If supports are the same shape, MT/OT has to go to the SE tower
                         if (pair.isSupport)
                         {
@@ -411,6 +415,7 @@ sealed class ForsakenShapes(BossModule module) : BossComponent(module)
                         }
                         else
                         { // healer goes to SW tower, tank goes to SE tower - player2 is healer, player1 is tank
+                            isFlexing[slotPlayer1] = true;
                             swSoakers.Set(slotPlayer2);
                             seSoakers.Set(slotPlayer1);
                         }
@@ -427,12 +432,61 @@ sealed class ForsakenShapes(BossModule module) : BossComponent(module)
                         else
                         {
                             // range goes to SE tower, melee goes to SW tower - player2 is range, player1 is melee
+                            isFlexing[slotPlayer1] = true;
                             seSoakers.Set(slotPlayer2);
                             swSoakers.Set(slotPlayer1);
                         }
                     }
                 }
             }
+        }
+    }
+
+    public override void AddHints(int slot, Actor actor, TextHints hints)
+    {
+        if (dmuConfig.P2Forsaken == DMUConfig.P2ForsakenStrategy.ForsakenNone || !pairsLocked || currentTowerSet > 8)
+        {
+            return;
+        }
+
+        var swapPrefix = currentTowerSet is 4 or 8 ? "换位！" : "";
+        if (swSoakers[slot] || seSoakers[slot])
+        {
+            var side = swSoakers[slot] ? "西南" : "东南";
+            var flexSuffix = isFlexing[slot] ? "［机动］" : "";
+            var shape = shapes[slot] switch
+            {
+                ForsakenShapes.Shape.Spread => "分散",
+                ForsakenShapes.Shape.Cone => "扇形",
+                ForsakenShapes.Shape.Stack => "分摊",
+                _ => "无",
+            };
+            hints.Add($"{swapPrefix}第 {currentTowerSet}/8 组：踩塔（{side}，{shape}）{flexSuffix}", false);
+            return;
+        }
+
+        if (supportHelpers[slot] || dpsHelpers[slot])
+        {
+            var assignment = partyConfig[Raid.Members[slot].ContentId];
+            string job;
+            if ((currentTowerSet & 1) != 0)
+            {
+                job = supportHelpers[slot]
+                    ? (assignment is PartyRolesConfig.Assignment.H1 or PartyRolesConfig.Assignment.H2 ? "在西南引导扇形" : "协助西南分摊")
+                    : "协助东南分摊";
+            }
+            else
+            {
+                job = assignment switch
+                {
+                    PartyRolesConfig.Assignment.MT or PartyRolesConfig.Assignment.OT => "引导左侧分身",
+                    PartyRolesConfig.Assignment.M1 or PartyRolesConfig.Assignment.M2 => "引导右侧分身",
+                    PartyRolesConfig.Assignment.H1 or PartyRolesConfig.Assignment.H2 => "引导左侧扇形",
+                    _ => "引导右侧扇形",
+                };
+            }
+
+            hints.Add($"{swapPrefix}第 {currentTowerSet}/8 组：协助处理（{job}）", false);
         }
     }
 
@@ -638,7 +692,7 @@ sealed class ForsakenSolverSet1(BossModule module) : BossComponent(module)
 
     public override void DrawArenaForeground(int pcSlot, Actor pc)
     {
-        if (shapes == null || towers == null)
+        if (dmuConfig.P2Forsaken == DMUConfig.P2ForsakenStrategy.ForsakenNone || shapes == null || towers == null)
         {
             return;
         }
@@ -824,7 +878,7 @@ sealed class ForsakenSolverSet2(BossModule module) : BossComponent(module)
 
     public override void DrawArenaForeground(int pcSlot, Actor pc)
     {
-        if (shapes == null || towers == null)
+        if (dmuConfig.P2Forsaken == DMUConfig.P2ForsakenStrategy.ForsakenNone || shapes == null || towers == null)
         {
             return;
         }
@@ -1036,6 +1090,7 @@ sealed class WingsOfDestructionTB(BossModule module) : Components.GenericBaitAwa
 {
     private Actor? casterPosition;
     private readonly AOEShapeCircle circle = new(7f);
+    private readonly PartyRolesConfig partyConfig = Service.Config.Get<PartyRolesConfig>();
 
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
     {
@@ -1086,6 +1141,31 @@ sealed class WingsOfDestructionTB(BossModule module) : Components.GenericBaitAwa
             CurrentBaits.Add(new(casterPosition, farthest, circle));
         }
     }
+
+    public override void AddHints(int slot, Actor actor, TextHints hints)
+    {
+        base.AddHints(slot, actor, hints);
+
+        if (casterPosition == null)
+        {
+            return;
+        }
+
+        var slots = partyConfig.SlotsPerAssignment(Raid);
+        if (slots.Length == 0)
+        {
+            return;
+        }
+
+        var assignment = partyConfig[Raid.Members[slot].ContentId];
+        var msg = assignment switch
+        {
+            PartyRolesConfig.Assignment.MT => "MT：引导最近死刑",
+            PartyRolesConfig.Assignment.OT => "OT：在外缘引导最远死刑",
+            _ => "其余人：保持中距离（距外缘两圈）"
+        };
+        hints.Add(msg, false);
+    }
 }
 
 sealed class Trine(DMU module) : Components.GenericAOEs(module, (uint)AID.Trine)
@@ -1096,6 +1176,7 @@ sealed class Trine(DMU module) : Components.GenericAOEs(module, (uint)AID.Trine)
     private const float halfradius = 5.77350269189626f * 0.5f;
     private readonly AOEShapeCircle circle = new(6f);
     private readonly PartyRolesConfig partyConfig = Service.Config.Get<PartyRolesConfig>();
+    private readonly DMUConfig dmuConfig = Service.Config.Get<DMUConfig>();
     private readonly Actor bossP2 = module.BossP2()!;
 
     public override void OnActorCreated(Actor actor)
@@ -1149,9 +1230,38 @@ sealed class Trine(DMU module) : Components.GenericAOEs(module, (uint)AID.Trine)
         return CollectionsMarshal.AsSpan(aoes)[..count];
     }
 
+    public override void AddHints(int slot, Actor actor, TextHints hints)
+    {
+        if (dmuConfig.P2Trine == DMUConfig.P2TrineStrategy.TrineNone || triangles.Count < 3)
+        {
+            return;
+        }
+
+        if (NumCasts < 9)
+        {
+            hints.Add("中场等待，第一轮异三角炸完后躲进红色预览区", false);
+            return;
+        }
+
+        var slots = partyConfig.SlotsPerAssignment(Raid);
+        if (slots.Length == 0)
+        {
+            return;
+        }
+
+        var assignment = partyConfig[Raid.Members[slot].ContentId];
+        var msg = assignment switch
+        {
+            PartyRolesConfig.Assignment.MT => "MT：从 1 点逆时针躲避，靠近首领",
+            PartyRolesConfig.Assignment.OT => "OT：从 1 点沿外缘逆时针躲避",
+            _ => "其余人：从 A 点顺时针躲避，保持中距离"
+        };
+        hints.Add(msg, false);
+    }
+
     public override void DrawArenaForeground(int pcSlot, Actor pc)
     {
-        if (NumCasts < 9)
+        if (dmuConfig.P2Trine == DMUConfig.P2TrineStrategy.TrineNone || triangles.Count < 3)
         {
             return;
         }
@@ -1180,20 +1290,26 @@ sealed class Trine(DMU module) : Components.GenericAOEs(module, (uint)AID.Trine)
             firstWave[i] = triangles[i].Position;
         }
 
-        Array.Sort(firstWave, delegate (WPos x, WPos y)
+        var partySpot = firstWave[0];
+        var bestCW = float.MaxValue;
+        for (var i = 0; i < firstWave.Length; ++i)
         {
-            var xAngle = (x - center).ToAngle();
-            var yAngle = (y - center).ToAngle();
+            var cw = (waymarkAAngle - (firstWave[i] - center).ToAngle()).Normalized().Deg;
+            if (cw < 0f)
+                cw += 360f;
+            if (cw is < 0.5f or > 359.5f)
+                cw = 0f;
+            if (cw < bestCW)
+            {
+                bestCW = cw;
+                partySpot = firstWave[i];
+            }
+        }
 
-            var xDeg = xAngle.AlmostEqual(waymarkAAngle, 0.01f) ? 180f : (xAngle - waymarkAAngle + 180f.Degrees()).Normalized().Deg;
-            var yDeg = yAngle.AlmostEqual(waymarkAAngle, 0.01f) ? 180f : (yAngle - waymarkAAngle + 180f.Degrees()).Normalized().Deg;
-
-            return xDeg < yDeg ? 1 : -1;
-        });
-
+        var drawColor = NumCasts < 9 ? Colors.Danger : Colors.Safe;
         if (assignment is not PartyRolesConfig.Assignment.MT and not PartyRolesConfig.Assignment.OT)
         {
-            Arena.ZoneCircleOutline(firstWave[0], 1f, Colors.Safe, 2f);
+            Arena.ZoneCircleOutline(partySpot, 1f, drawColor, 2f);
             return;
         }
 
@@ -1201,16 +1317,29 @@ sealed class Trine(DMU module) : Components.GenericAOEs(module, (uint)AID.Trine)
         var bestCCW = float.MaxValue;
         for (var i = 0; i < firstWave.Length; ++i)
         {
-            var deg = (waymark1Angle - (firstWave[i] - center).ToAngle()).Normalized().Deg;
-            if (deg < bestCCW)
+            if (firstWave[i].AlmostEqual(partySpot, 0.5f))
+                continue;
+            var ccw = ((firstWave[i] - center).ToAngle() - waymark1Angle).Normalized().Deg;
+            if (ccw < 0f)
+                ccw += 360f;
+            if (ccw is < 0.5f or > 359.5f)
+                ccw = 0f;
+            if (ccw < bestCCW)
             {
-                bestCCW = deg;
+                bestCCW = ccw;
                 ccwSpot = firstWave[i];
             }
         }
         if (assignment == PartyRolesConfig.Assignment.OT)
         {
-            Arena.ZoneCircleOutline(center + (ccwSpot - center).Normalized() * 20f, 1f, Colors.Safe, 2f);
+            Arena.ZoneCircleOutline(center + (ccwSpot - center).Normalized() * 18.5f, 1f, drawColor, 2f);
+            return;
+        }
+
+        if (NumCasts < 9)
+        {
+            Arena.ZoneCircleOutline(ccwSpot, 1f, Colors.Danger, 2f);
+            return;
         }
 
         var closestSpot = ccwSpot;

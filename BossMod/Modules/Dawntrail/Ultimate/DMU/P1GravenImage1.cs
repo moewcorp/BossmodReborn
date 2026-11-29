@@ -165,6 +165,33 @@ class FlagrantFire(BossModule module) : Components.UniformStackSpread(module, 6.
         }
     }
 
+    public override void AddGlobalHints(Actor actor, GlobalHints hints)
+    {
+        if (tellingTheTruth == TellingTheTruth.Unknown)
+        {
+            return;
+        }
+
+        if (mechanic == SpreadStack.Stack)
+        {
+            hints.Add("火：分摊（坦克和治疗西／输出东）");
+        }
+        else if (mechanic == SpreadStack.Spread)
+        {
+            hints.Add("火：分散");
+        }
+    }
+
+    public override void AddHints(int slot, Actor actor, TextHints hints)
+    {
+        base.AddHints(slot, actor, hints);
+
+        if (PulseWave != null && PulseWave.affectedPlayers[slot] && dmuConfig.P1GravenImage1KnockbackAdditionalHints && SafeSpot(slot, actor) != default)
+        {
+            hints.Add("站在绿圈内，被击退到安全区", false);
+        }
+    }
+
     public override void DrawArenaForeground(int pcSlot, Actor pc)
     {
         base.DrawArenaForeground(pcSlot, pc);

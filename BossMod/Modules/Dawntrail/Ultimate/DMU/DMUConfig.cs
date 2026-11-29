@@ -19,10 +19,14 @@ public sealed class DMUConfig : ConfigNode
     [PropertyDisplay("P1 波动炮排队优先级", tooltip: "排队顺序为从西到东")]
     [GroupDetails(["1", "2", "3", "4", "5", "6", "7", "8"])]
     [GroupPreset("HHTTMMRR", [3, 2, 1, 0, 4, 5, 6, 7])]
+    [GroupPreset("H2 H1 MT OT M1 M2 R1 R2", [2, 3, 1, 0, 4, 5, 6, 7])]
     public GroupAssignmentUnique P1WaveCannonAssignment = new() { Assignments = [3, 2, 1, 0, 4, 5, 6, 7] };
 
     [PropertyDisplay("P1 波动炮安全站位提示", tooltip: "显示引导攻击时的大致站位")]
     public bool P1WaveCannonHints = false;
+
+    [PropertyDisplay("P1 众神之像1 击退前站位提示", tooltip: "除击退后的落点外，也显示击退前的站位")]
+    public bool P1GravenImage1KnockbackAdditionalHints = false;
 
     public enum P1DoubleTroubleStrategy
     {
@@ -92,6 +96,9 @@ public sealed class DMUConfig : ConfigNode
 
     public enum P2ForsakenStrategy
     {
+        [PropertyDisplay("无")]
+        ForsakenNone,
+
         [PropertyDisplay("欧服 meow 无脑策略（使用无标记）")]
         Meow_Markerless,
 
@@ -105,23 +112,132 @@ public sealed class DMUConfig : ConfigNode
     [PropertyDisplay("P2 遗弃末世 策略")]
     public P2ForsakenStrategy P2Forsaken = P2ForsakenStrategy.Meow_Markerless;
 
+    public enum P2ForsakenFinalBaitStrategy
+    {
+        [PropertyDisplay("以第8组中点为基准")]
+        RelativeToSet8Midpoint,
+
+        [PropertyDisplay("在场地标记 A（WTFDIG）")]
+        AtWaymarkA,
+    }
+
+    [PropertyDisplay("P2 遗弃末世最后一次引导（第9组）")]
+    public P2ForsakenFinalBaitStrategy P2ForsakenFinalBait = P2ForsakenFinalBaitStrategy.RelativeToSet8Midpoint;
+
+    public enum P2TrineStrategy
+    {
+        [PropertyDisplay("无")]
+        TrineNone,
+
+        [PropertyDisplay("中场异三角（A 顺时针第一个／1 逆时针第一个）")]
+        MidTrines,
+    }
+
+    [PropertyDisplay("P2 异三角策略")]
+    public P2TrineStrategy P2Trine = P2TrineStrategy.MidTrines;
+
+    [PropertyDisplay("P3 决战交换坦克分工", tooltip: "交换分工后，OT 去混沌，MT 去艾克斯迪司")]
+    public bool P3DecisiveBattleSwapTanks = false;
+
+    public enum P3CrystalsStrategy
+    {
+        [PropertyDisplay("无")]
+        CrystalsNone,
+
+        [PropertyDisplay("美服 Kefka Bin（八人分摊，坦克 LB3）")]
+        KefkaBinLB3,
+
+        [PropertyDisplay("欧服 LPDU")]
+        LPDU,
+    }
+
+    [PropertyDisplay("P3 水晶策略")]
+    public P3CrystalsStrategy P3Crystals = P3CrystalsStrategy.KefkaBinLB3;
+
+    public enum P3BlackHoleStrategy
+    {
+        [PropertyDisplay("无")]
+        BlackHoleNone,
+
+        [PropertyDisplay("D > S > A（美服 Kefka Bin／旧版黑洞打法）")]
+        DSA,
+
+        [PropertyDisplay("S>D>A")]
+        SDA,
+    }
+
+    [PropertyDisplay("P3 黑洞顺序")]
+    public P3BlackHoleStrategy P3BlackHole = P3BlackHoleStrategy.DSA;
+
+    public enum P3BlackHoleAimStrategy
+    {
+        [PropertyDisplay("顺时针")]
+        Clockwise,
+
+        [PropertyDisplay("逆时针")]
+        CounterClockwise,
+
+        [PropertyDisplay("朝外")]
+        Outward,
+    }
+
+    [PropertyDisplay("P3 黑洞激光引导方向")]
+    public P3BlackHoleAimStrategy P3BlackHoleAim = P3BlackHoleAimStrategy.Clockwise;
+
+    public enum P3StompAMoleStrategy
+    {
+        [PropertyDisplay("无")]
+        StompAMoleNone,
+
+        [PropertyDisplay("美服 Kefka Bin（G1 左／G2 右）")]
+        KefkaBinSplit,
+
+        [PropertyDisplay("欧服 LPDU（坦克和近战左／治疗和远程右）")]
+        LPDURole,
+    }
+
+    [PropertyDisplay("P3 踩塔／冰魔法策略")]
+    public P3StompAMoleStrategy P3StompAMole = P3StompAMoleStrategy.KefkaBinSplit;
+
+    [PropertyDisplay("P4 凯夫卡真假读条提示")]
+    public bool P4KefkaSaysHints = true;
+
+    public enum P5Strategy
+    {
+        [PropertyDisplay("无")]
+        P5None,
+
+        [PropertyDisplay("美服 Kefka Bin")]
+        KefkaBin,
+
+        [PropertyDisplay("欧服 LPDU")]
+        LPDU,
+    }
+
+    [PropertyDisplay("P5 策略")]
+    public P5Strategy P5Strat = P5Strategy.KefkaBin;
+
+    [PropertyDisplay("P5 狂乱交响曲第二轮引导优先级（左 → 中 → 右）")]
+    [GroupDetails(["1", "2", "3", "4", "5", "6", "7", "8"])]
+    [GroupPreset("H1 H2 M1 M2 R1 R2（从左到右）", [6, 7, 0, 1, 2, 3, 4, 5])]
+    public GroupAssignmentUnique P5MaddeningOrchestraPriority = new() { Assignments = [6, 7, 0, 1, 2, 3, 4, 5] };
+
     [SectionStart("AI 设置")]
-    [PropertyDisplay("P1 恶狠狠毁荡始终以场地正北为基准", tooltip: "仅供 AI 使用，目前尚未生效")]
+    [PropertyDisplay("P1 恶狠狠毁荡始终以场地正北为基准", tooltip: "用于 AI 和死刑提示")]
     public bool P1RevoltingRuinIIIAlwaysAroundTrueNorth = true;
 
-    [PropertyDisplay("P1 恶狠狠毁荡首次引导", tooltip: "仅供 AI 使用，目前尚未生效")]
+    [PropertyDisplay("P1 恶狠狠毁荡首次引导", tooltip: "负责引导开场恶狠狠毁荡的坦克")]
     [PropertyCombo("MT", "OT")]
     public bool P1RevoltingRuinIIIBait1OT = false;
 
-    [PropertyDisplay("P1 超驱动始终以场地正北为基准", tooltip: "仅供 AI 使用，目前尚未生效")]
+    [PropertyDisplay("P1 超驱动始终以场地正北为基准", tooltip: "用于 AI 和死刑提示")]
     public bool P1HyperDriveAlwaysAroundTrueNorth = true;
 
-    [PropertyDisplay("P1 超驱动首次引导", tooltip: "仅供 AI 使用，目前尚未生效")]
+    [PropertyDisplay("P1 超驱动首次引导", tooltip: "负责引导第一次超驱动的坦克")]
     [PropertyCombo("MT", "OT")]
     public bool P1HyperDriveBait1OT = false;
 
-    [SectionStart("调试设置")]
-    [PropertyDisplay("P1 众神之像1 击退额外提示", tooltip: "仅供调试：H1 和 R1 仍需较大幅度移动；" +
-                                                                              "若北侧安全，其他位置只需小幅调整")]
-    public bool P1GravenImage1KnockbackAdditionalHints = false;
+    [PropertyDisplay("P1 超驱动第二次引导", tooltip: "负责引导第二次超驱动的坦克")]
+    [PropertyCombo("MT", "OT")]
+    public bool P1HyperDriveBait2OT = false;
 }

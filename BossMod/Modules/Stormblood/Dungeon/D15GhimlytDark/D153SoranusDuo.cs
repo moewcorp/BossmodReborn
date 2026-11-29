@@ -1,4 +1,4 @@
-namespace BossMod.Stormblood.Dungeon.D15TheGhimlytDark.D153SoranusDuo;
+﻿namespace BossMod.Stormblood.Dungeon.D15TheGhimlytDark.D153SoranusDuo;
 
 public enum OID : uint
 {
@@ -72,7 +72,7 @@ public enum AID : uint
 
 class Innocence(BossModule module) : Components.SingleTargetDelayableCast(module, (uint)AID.Innocence);
 class DeltaTrance(BossModule module) : Components.SingleTargetDelayableCast(module, (uint)AID.DeltaTrance);
-class Heirsbane(BossModule module) : Components.SingleTargetCast(module, (uint)AID.Heirsbane, "Single target damage");
+class Heirsbane(BossModule module) : Components.SingleTargetCast(module, (uint)AID.Heirsbane, "单体伤害");
 
 class ArtificialPlasma(BossModule module) : Components.RaidwideCasts(module, [(uint)AID.ArtificialPlasmaAnnia, (uint)AID.ArtificialPlasmaJulia]);
 
@@ -80,11 +80,12 @@ class Crossbones(BossModule module) : Components.BaitAwayChargeCast(module, (uin
 
 class CrossbonesKB(BossModule module) : Components.GenericKnockback(module, stopAtWall: true)
 {
+    private readonly Knockback[] _oneKnockback = new Knockback[1];
     private DateTime _activation;
     private Actor? _caster;
     private readonly Bombardment _aoe = module.FindComponent<Bombardment>()!;
 
-    public override ReadOnlySpan<Knockback> ActiveKnockbacks(int slot, Actor actor) => _caster != null ? new Knockback[1] { new(_caster.Position, 15f, _activation) } : [];
+    public override ReadOnlySpan<Knockback> ActiveKnockbacks(int slot, Actor actor) => _caster != null ? _oneKnockback.Single(new(_caster.Position, 15f, _activation)) : [];
 
     public override bool DestinationUnsafe(int slot, Actor actor, WPos pos)
     {
@@ -225,7 +226,7 @@ class Crosshatch(BossModule module) : Components.GenericAOEs(module)
     }
 }
 
-class ImperialAuthority(BossModule module) : Components.CastHints(module, [(uint)AID.ImperialAuthorityAnnia, (uint)AID.ImperialAuthorityJulia], "Enrage!", true);
+class ImperialAuthority(BossModule module) : Components.CastHints(module, [(uint)AID.ImperialAuthorityAnnia, (uint)AID.ImperialAuthorityJulia], "狂暴！", true);
 
 class D153SoranusDuoStates : StateMachineBuilder
 {

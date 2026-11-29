@@ -56,6 +56,33 @@ sealed class RevoltingRuinIIIFirst : Components.BaitAwayIcon
         EnableHints = false;
     }
 
+    public override void AddHints(int slot, Actor actor, TextHints hints)
+    {
+        base.AddHints(slot, actor, hints);
+
+        if (CurrentBaits.Count == 0 || !dmuConfig.P1RevoltingRuinIIIAlwaysAroundTrueNorth)
+        {
+            return;
+        }
+
+        var slots = partyConfig.SlotsPerAssignment(Raid);
+        if (slots.Length == 0)
+        {
+            return;
+        }
+
+        var assignment = partyConfig[Raid.Members[slot].ContentId];
+        var baiter = dmuConfig.P1RevoltingRuinIIIBait1OT ? PartyRolesConfig.Assignment.OT : PartyRolesConfig.Assignment.MT;
+        if (assignment == baiter || IsBaitTarget(actor))
+        {
+            hints.Add("向北引导死刑", false);
+        }
+        else
+        {
+            hints.Add("留在南侧躲避死刑", false);
+        }
+    }
+
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
         if (CurrentBaits.Count != 0 && EnableHints)
@@ -179,6 +206,38 @@ sealed class RevoltingRuinIIISecond : Components.GenericBaitAway
         }
     }
 
+    public override void AddHints(int slot, Actor actor, TextHints hints)
+    {
+        if (!EnableHints)
+        {
+            return;
+        }
+
+        base.AddHints(slot, actor, hints);
+
+        if (CurrentBaits.Count == 0 || !dmuConfig.P1RevoltingRuinIIIAlwaysAroundTrueNorth)
+        {
+            return;
+        }
+
+        var slots = partyConfig.SlotsPerAssignment(Raid);
+        if (slots.Length == 0)
+        {
+            return;
+        }
+
+        var assignment = partyConfig[Raid.Members[slot].ContentId];
+        var baiter = dmuConfig.P1RevoltingRuinIIIBait1OT ? PartyRolesConfig.Assignment.OT : PartyRolesConfig.Assignment.MT;
+        if (assignment == baiter || IsBaitTarget(actor))
+        {
+            hints.Add("向北引导死刑", false);
+        }
+        else
+        {
+            hints.Add("留在南侧躲避死刑", false);
+        }
+    }
+
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
         if (!EnableHints)
@@ -227,6 +286,7 @@ sealed class RevoltingRuinIIISecond : Components.GenericBaitAway
 sealed class HyperDrive(BossModule module) : Components.GenericBaitAway(module, (uint)AID.Hyperdrive, centerAtTarget: true, tankbuster: true,
     damageType: AIHints.PredictedDamageType.Tankbuster)
 {
+    public bool IsSecondHyperdrive = false;
     private DateTime activation;
     private readonly AOEShapeCircle shape = new(5.0f);
     private readonly DMUConfig dmuConfig = Service.Config.Get<DMUConfig>();
@@ -269,6 +329,34 @@ sealed class HyperDrive(BossModule module) : Components.GenericBaitAway(module, 
         }
     }
 
+    public override void AddHints(int slot, Actor actor, TextHints hints)
+    {
+        base.AddHints(slot, actor, hints);
+
+        if (activation == default || !dmuConfig.P1HyperDriveAlwaysAroundTrueNorth)
+        {
+            return;
+        }
+
+        var slots = partyConfig.SlotsPerAssignment(Raid);
+        if (slots.Length == 0)
+        {
+            return;
+        }
+
+        var assignment = partyConfig[Raid.Members[slot].ContentId];
+        var baitOT = IsSecondHyperdrive ? dmuConfig.P1HyperDriveBait2OT : dmuConfig.P1HyperDriveBait1OT;
+        var baiter = baitOT ? PartyRolesConfig.Assignment.OT : PartyRolesConfig.Assignment.MT;
+        if (assignment == baiter || IsBaitTarget(actor))
+        {
+            hints.Add("向北引导超驱动", false);
+        }
+        else
+        {
+            hints.Add("留在南侧躲避超驱动", false);
+        }
+    }
+
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
         base.AddAIHints(slot, actor, assignment, hints);
@@ -285,7 +373,8 @@ sealed class HyperDrive(BossModule module) : Components.GenericBaitAway(module, 
         }
 
         // Movement for the tank that is taking the tank buster
-        if (assignment == (dmuConfig.P1HyperDriveBait1OT ? PartyRolesConfig.Assignment.OT : PartyRolesConfig.Assignment.MT))
+        var baitOT = IsSecondHyperdrive ? dmuConfig.P1HyperDriveBait2OT : dmuConfig.P1HyperDriveBait1OT;
+        if (assignment == (baitOT ? PartyRolesConfig.Assignment.OT : PartyRolesConfig.Assignment.MT))
         {
             NorthAIHints.AddGoalZone(Module, hints, PositionAIRadius.SEMI_PRECISE);
             return;
