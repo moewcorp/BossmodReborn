@@ -1,4 +1,4 @@
-﻿using BossMod.Autorotation;
+using BossMod.Autorotation;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility.Raii;
 using System.IO;
@@ -134,42 +134,6 @@ public sealed class ConfigUI : IDisposable
         DrawNodes(_roots);
     }
 
-    private static readonly (string, string)[] _availableAICommands =
-    [
-        ( "on", "启用 AI。" ),
-        ( "off", "禁用 AI。" ),
-        ( "toggle", "切换 AI 开关。" ),
-        ( "targetmaster", "切换跟随目标队长。" ),
-        ( "follow slotX", "跟随指定槽位，例如 Slot1。" ),
-        ( "follow name", "按名称跟随指定队伍成员。" ),
-        ( "ui", "切换 AI 菜单。" ),
-        ( "forbidactions", "切换禁止使用技能（仅自动循环）。" ),
-        ( "forbidactions on/off", "设置禁止使用技能为开或关（仅自动循环）。" ),
-        ( "forbidmovement", "切换禁止移动。" ),
-        ( "forbidmovement on/off", "设置禁止移动为开或关。" ),
-        ( "idlewhilemounted", "切换骑乘时空闲。" ),
-        ( "idlewhilemounted on/off", "设置骑乘时空闲为开或关。" ),
-        ( "followcombat", "切换战斗中跟随。" ),
-        ( "followcombat on/off", "设置战斗中跟随为开或关。" ),
-        ( "followmodule", "切换Boss模块激活时跟随。" ),
-        ( "followmodule on/off", "设置Boss模块激活时跟随为开或关。" ),
-        ( "followoutofcombat", "切换脱战时跟随。" ),
-        ( "followoutofcombat on/off", "设置脱战时跟随为开或关。" ),
-        ( "followtarget", "切换战斗中跟随目标。" ),
-        ( "followtarget on/off", "设置战斗中跟随目标为开或关。" ),
-        ( "manualtarget", "切换战斗中手动选目标。" ),
-        ( "manualtarget on/off", "设置战斗中手动选目标为开或关。" ),
-        ( "positional X", "跟随目标时切换身位（any, rear, flank, front）。" ),
-        ( "maxdistancetarget X", "设置到目标的最大距离（默认 = 2.6）。" ),
-        ( "maxdistanceslot X", "设置到槽位玩家的最大距离（默认 = 1）。" ),
-        ( "mindistance X", "设置到碰撞体的最小距离（默认 = 0）。" ),
-        ( "prefdistance X", "设置到禁区的偏好距离（默认 = 0）。" ),
-        ( "movedelay X", "设置AI移动决策延迟（默认 = 0）。" ),
-        ( "obstaclemaps", "切换加载障碍地图。" ),
-        ( "obstaclemaps on/off", "设置加载障碍地图为开或关。" ),
-        ( "setpresetname X", "设置AI的自动循环预设，例如 setpresetname vbm default。" )
-    ];
-
     private static readonly (string, string)[] _autorotationCommands =
     [
         ( "ar clear", "清除当前预设；自动循环不会执行任何操作，除非有计划处于活动状态" ),
@@ -197,11 +161,12 @@ public sealed class ConfigUI : IDisposable
     {
         ImGui.Text("可用命令：");
         ImGui.Separator();
-        ImGui.Text("AI：");
+        ImGui.Text("自动移动：");
         ImGui.Separator();
-        for (var i = 0; i < 30; ++i)
+        var aiCommands = AI.AIManager.Commands;
+        for (var i = 0; i < aiCommands.Length; ++i)
         {
-            ref var text = ref _availableAICommands[i];
+            ref readonly var text = ref aiCommands[i];
             ImGui.Text($"/bmrai {text.Item1}: {text.Item2}");
         }
         ImGui.Separator();

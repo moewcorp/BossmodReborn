@@ -7,40 +7,6 @@ namespace BossMod.RebornUI;
 
 internal sealed partial class SettingsWindow
 {
-    private static readonly (string, string)[] _availableAICommands =
-    [
-        ( "on", "启用 AI。" ),
-        ( "off", "禁用 AI。" ),
-        ( "toggle", "切换 AI 开关。" ),
-        ( "targetmaster", "切换聚焦跟随对象。" ),
-        ( "follow slotX", "跟随指定队伍位置，例如 Slot1。" ),
-        ( "follow name", "按名称跟随指定队员。" ),
-        ( "ui", "切换 AI 菜单。" ),
-        ( "forbidactions", "切换禁止技能执行（仅自动循环）。" ),
-        ( "forbidactions on/off", "设置禁止技能执行（仅自动循环）。" ),
-        ( "forbidmovement", "切换禁止移动。" ),
-        ( "forbidmovement on/off", "设置禁止移动。" ),
-        ( "idlewhilemounted", "切换骑乘时待机。" ),
-        ( "idlewhilemounted on/off", "设置骑乘时待机。" ),
-        ( "followcombat", "切换战斗中跟随。" ),
-        ( "followcombat on/off", "设置战斗中跟随。" ),
-        ( "followmodule", "切换战斗模块激活时跟随。" ),
-        ( "followmodule on/off", "设置战斗模块激活时跟随。" ),
-        ( "followoutofcombat", "切换脱战时跟随。" ),
-        ( "followoutofcombat on/off", "设置脱战时跟随。" ),
-        ( "followtarget", "切换战斗中跟随目标。" ),
-        ( "followtarget on/off", "设置战斗中跟随目标。" ),
-        ( "positional X", "设置跟随目标时的身位（any、rear、flank、front）。" ),
-        ( "maxdistancetarget X", "设置与目标的最大距离（默认 2.6）。" ),
-        ( "maxdistanceslot X", "设置与队伍位置的最大距离（默认 1）。" ),
-        ( "mindistance X", "设置与碰撞体的最小距离（默认 0）。" ),
-        ( "prefdistance X", "设置与危险区域的期望距离（默认 0）。" ),
-        ( "movedelay X", "设置 AI 移动决策延迟（默认 0）。" ),
-        ( "obstaclemaps", "切换障碍地图加载。" ),
-        ( "obstaclemaps on/off", "设置障碍地图加载。" ),
-        ( "setpresetname X", "设置 AI 自动循环预设，例如 setpresetname vbm default。" )
-    ];
-
     private static readonly (string, string)[] _autorotationCommands =
     [
         ( "ar clear", "清除当前预设；没有启用规划时自动循环不会执行技能" ),
@@ -69,7 +35,7 @@ internal sealed partial class SettingsWindow
     private static void DrawCommands()
     {
         DrawCommandCard("cmd_general", "常规", FontAwesomeIcon.Terminal, "/bmr", _availableOtherCommands, 0);
-        DrawCommandCard("cmd_ai", "AI", FontAwesomeIcon.Robot, "/bmrai", _availableAICommands, 1);
+        DrawCommandCard("cmd_ai", "自动移动", FontAwesomeIcon.Robot, "/bmrai", AI.AIManager.Commands, 1);
         DrawCommandCard("cmd_ar", "自动循环", FontAwesomeIcon.Bolt, "/bmr", _autorotationCommands, 2);
     }
 

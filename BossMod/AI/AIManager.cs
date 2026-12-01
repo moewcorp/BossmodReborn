@@ -7,6 +7,46 @@ namespace BossMod.AI;
 
 sealed class AIManager : IDisposable
 {
+    public static readonly (string, string)[] Commands =
+    [
+        ("on", "开启自动移动。"),
+        ("off", "关闭自动移动。"),
+        ("toggle", "切换自动移动开关。"),
+        ("ui", "显示或隐藏自动移动窗口。"),
+        ("follow slotX", "跟随指定队伍位置的队员，例如 follow slot1。"),
+        ("follow name", "按名称跟随队员。"),
+        ("movement", "在完整移动和仅身位之间切换。"),
+        ("movement full/positional", "设置为完整移动或仅身位。"),
+        ("forbidmovement", "暂停或恢复移动。"),
+        ("forbidmovement on/off", "暂停（on）或恢复（off）移动。"),
+        ("idlewhilemounted", "切换骑乘时待机。"),
+        ("idlewhilemounted on/off", "设置骑乘时待机开关。"),
+        ("followcombat", "切换战斗中跟随。关闭时也会关闭 Boss 战中跟随。"),
+        ("followcombat on/off", "设置战斗中跟随开关。关闭时也会关闭 Boss 战中跟随。"),
+        ("followmodule", "切换 Boss 战中跟随。开启时也会开启战斗中跟随。"),
+        ("followmodule on/off", "设置 Boss 战中跟随开关。开启时也会开启战斗中跟随。"),
+        ("followoutofcombat", "切换脱战时跟随。"),
+        ("followoutofcombat on/off", "设置脱战时跟随开关。"),
+        ("followtarget", "切换跟随当前目标。"),
+        ("followtarget on/off", "设置跟随当前目标开关。"),
+        ("targetmaster", "切换是否将跟随对象设为焦点目标。"),
+        ("positional X", "设置身位，可用 any、flank、rear 或 front。"),
+        ("maxdistancetarget X", "同时设置近战和远程到目标的最大距离（码）。"),
+        ("maxdistancetargetmelee X", "设置近战和坦克到目标的最大距离（码），默认 1。"),
+        ("maxdistancetargetranged X", "设置远程和治疗到目标的最大距离（码），默认 15。"),
+        ("maxdistanceslot X", "设置跟随距离（码），默认 1。"),
+        ("mindistance X", "设置到目标的最小距离（码），默认 0。"),
+        ("prefdistance X", "设置与危险区域的额外距离（码），默认 0。"),
+        ("movedelay X", "设置移动反应延迟（秒），默认 0。"),
+        ("forbidactions", "切换 AI 自动循环是否使用技能。"),
+        ("forbidactions on/off", "禁止（on）或允许（off）AI 自动循环使用技能。"),
+        ("manualtarget", "切换 AI 自动循环的手动选目标模式。"),
+        ("manualtarget on/off", "设置 AI 自动循环的手动选目标开关。"),
+        ("obstaclemaps", "切换障碍地图加载。"),
+        ("obstaclemaps on/off", "设置障碍地图加载开关。"),
+        ("setpresetname X", "设置 AI 自动循环预设，例如 setpresetname vbm default。使用 null 清除。"),
+    ];
+
     public static AIManager? Instance;
     public readonly RotationModuleManager Autorot;
     public readonly AIController Controller;
@@ -153,6 +193,11 @@ sealed class AIManager : IDisposable
                 ToggleForbidActions(messageData);
                 configModified = cfgForbidActions != _config.ForbidActions;
                 break;
+            case "MOVEMENT":
+                var cfgMovementMode = _config.MovementMode;
+                HandleMovementModeCommand(messageData);
+                configModified = cfgMovementMode != _config.MovementMode;
+                break;
             case "FORBIDMOVEMENT":
                 var cfgForbidMovement = _config.ForbidMovement;
                 ToggleForbidMovement(messageData);
@@ -210,9 +255,9 @@ sealed class AIManager : IDisposable
                 configModified = cfgMDTR != _config.MaxDistanceToTargetRanged;
                 break;
             case "MAXDISTANCETARGET": // 兼容旧命令：同时设置近战与远程
-                var cfgMDT = _config.MaxDistanceToTargetMelee;
+                var cfgMDT = (_config.MaxDistanceToTargetMelee, _config.MaxDistanceToTargetRanged);
                 HandleMaxDistanceTargetCommand(messageData);
-                configModified = cfgMDT != _config.MaxDistanceToTargetMelee;
+                configModified = cfgMDT != (_config.MaxDistanceToTargetMelee, _config.MaxDistanceToTargetRanged);
                 break;
             case "MAXDISTANCESLOT":
                 var cfgMDS = _config.MaxDistanceToSlot;
@@ -356,9 +401,12 @@ sealed class AIManager : IDisposable
 
     private void HandleFollowCommand(string[] messageData)
     {
-        if (messageData.Length < 2 && _config.EchoToChat)
+        if (messageData.Length < 2)
         {
-            Service.ChatGui.Print("[BMRAI] Missing follow target.");
+            if (_config.EchoToChat)
+            {
+                Service.ChatGui.Print("[BMRAI] 缺少跟随对象。");
+            }
             return;
         }
 
@@ -399,7 +447,7 @@ sealed class AIManager : IDisposable
         _config.DrawUI = !_config.DrawUI;
         if (_config.EchoToChat)
         {
-            Service.ChatGui.Print($"[BMRAI] AI menu is now {(_config.DrawUI ? "enabled" : "disabled")}");
+            Service.ChatGui.Print($"[BMRAI] 自动移动窗口已{(_config.DrawUI ? "显示" : "隐藏")}");
         }
         return true;
     }
@@ -431,6 +479,38 @@ sealed class AIManager : IDisposable
         if (_config.EchoToChat)
         {
             Service.ChatGui.Print($"[BMRAI] Forbid actions is now {(_config.ForbidActions ? "enabled" : "disabled")}");
+        }
+    }
+
+    private void HandleMovementModeCommand(string[] messageData)
+    {
+        if (messageData.Length == 1)
+        {
+            _config.MovementMode = _config.MovementMode == AIMovementMode.Full ? AIMovementMode.PositionalOnly : AIMovementMode.Full;
+        }
+        else
+        {
+            switch (messageData[1].ToUpperInvariant())
+            {
+                case "FULL":
+                    _config.MovementMode = AIMovementMode.Full;
+                    break;
+                case "POSITIONAL":
+                case "POSITIONALS":
+                case "POSITIONALONLY":
+                    _config.MovementMode = AIMovementMode.PositionalOnly;
+                    break;
+                default:
+                    if (_config.EchoToChat)
+                    {
+                        Service.ChatGui.Print($"[BMRAI] 未知的移动模式：{messageData[1]}");
+                    }
+                    return;
+            }
+        }
+        if (_config.EchoToChat)
+        {
+            Service.ChatGui.Print($"[BMRAI] 移动模式已设为{(_config.MovementMode == AIMovementMode.Full ? "完整移动" : "仅身位")}");
         }
     }
 
@@ -626,9 +706,12 @@ sealed class AIManager : IDisposable
 
     private void HandlePositionalCommand(string[] messageData)
     {
-        if (messageData.Length < 2 && _config.EchoToChat)
+        if (messageData.Length < 2)
         {
-            Service.ChatGui.Print("[BMRAI] Missing positional type.");
+            if (_config.EchoToChat)
+            {
+                Service.ChatGui.Print("[BMRAI] 缺少身位类型。");
+            }
             return;
         }
 
@@ -663,15 +746,21 @@ sealed class AIManager : IDisposable
     // 兼容旧命令：同时设置近战与远程距离
     private void HandleMaxDistanceTargetCommand(string[] messageData)
     {
-        if (messageData.Length < 2 && _config.EchoToChat)
+        if (messageData.Length < 2)
         {
-            Service.ChatGui.Print("[BMRAI] Missing distance value.");
+            if (_config.EchoToChat)
+            {
+                Service.ChatGui.Print("[BMRAI] 缺少距离数值。");
+            }
             return;
         }
 
-        if (!float.TryParse(messageData[1].Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var distance) && _config.EchoToChat)
+        if (!float.TryParse(messageData[1].Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var distance))
         {
-            Service.ChatGui.Print("[BMRAI] Invalid distance value.");
+            if (_config.EchoToChat)
+            {
+                Service.ChatGui.Print("[BMRAI] 无效的距离数值。");
+            }
             return;
         }
 
@@ -687,13 +776,13 @@ sealed class AIManager : IDisposable
     {
         if (messageData.Length < 2 && _config.EchoToChat)
         {
-            Service.ChatGui.Print("[BMRAI] Missing distance value.");
+            Service.ChatGui.Print("[BMRAI] 缺少距离数值。");
             return;
         }
 
         if (!float.TryParse(messageData[1].Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var distance) && _config.EchoToChat)
         {
-            Service.ChatGui.Print("[BMRAI] Invalid distance value.");
+            Service.ChatGui.Print("[BMRAI] 无效的距离数值。");
             return;
         }
 
@@ -708,13 +797,13 @@ sealed class AIManager : IDisposable
     {
         if (messageData.Length < 2 && _config.EchoToChat)
         {
-            Service.ChatGui.Print("[BMRAI] Missing distance value.");
+            Service.ChatGui.Print("[BMRAI] 缺少距离数值。");
             return;
         }
 
         if (!float.TryParse(messageData[1].Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var distance) && _config.EchoToChat)
         {
-            Service.ChatGui.Print("[BMRAI] Invalid distance value.");
+            Service.ChatGui.Print("[BMRAI] 无效的距离数值。");
             return;
         }
 
@@ -727,15 +816,21 @@ sealed class AIManager : IDisposable
 
     private void HandleMaxDistanceSlotCommand(string[] messageData)
     {
-        if (messageData.Length < 2 && _config.EchoToChat)
+        if (messageData.Length < 2)
         {
-            Service.ChatGui.Print("[BMRAI] Missing distance value.");
+            if (_config.EchoToChat)
+            {
+                Service.ChatGui.Print("[BMRAI] 缺少距离数值。");
+            }
             return;
         }
 
-        if (!float.TryParse(messageData[1].Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var distance) && _config.EchoToChat)
+        if (!float.TryParse(messageData[1].Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var distance))
         {
-            Service.ChatGui.Print("[BMRAI] Invalid distance value.");
+            if (_config.EchoToChat)
+            {
+                Service.ChatGui.Print("[BMRAI] 无效的距离数值。");
+            }
             return;
         }
 
@@ -748,64 +843,82 @@ sealed class AIManager : IDisposable
 
     private void HandleMinDistanceCommand(string[] messageData)
     {
-        if (messageData.Length < 2 && _config.EchoToChat)
+        if (messageData.Length < 2)
         {
-            Service.ChatGui.Print("[BMRAI] Missing distance value.");
+            if (_config.EchoToChat)
+            {
+                Service.ChatGui.Print("[BMRAI] 缺少距离数值。");
+            }
             return;
         }
 
-        if (!float.TryParse(messageData[1].Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var distance) && _config.EchoToChat)
+        if (!float.TryParse(messageData[1].Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var distance))
         {
-            Service.ChatGui.Print("[BMRAI] Invalid distance value.");
+            if (_config.EchoToChat)
+            {
+                Service.ChatGui.Print("[BMRAI] 无效的距离数值。");
+            }
             return;
         }
 
         _config.MinDistance = distance;
         if (_config.EchoToChat)
         {
-            Service.ChatGui.Print($"[BMRAI] Min distance to slot set to {distance.ToString(System.Globalization.CultureInfo.InvariantCulture)}y");
+            Service.ChatGui.Print($"[BMRAI] 到目标的最小距离已设为 {distance.ToString(System.Globalization.CultureInfo.InvariantCulture)} 码");
         }
     }
 
     private void HandlePrefDistanceCommand(string[] messageData)
     {
-        if (messageData.Length < 2 && _config.EchoToChat)
+        if (messageData.Length < 2)
         {
-            Service.ChatGui.Print("[BMRAI] Missing distance value.");
+            if (_config.EchoToChat)
+            {
+                Service.ChatGui.Print("[BMRAI] 缺少距离数值。");
+            }
             return;
         }
 
-        if (!float.TryParse(messageData[1].Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var distance) && _config.EchoToChat)
+        if (!float.TryParse(messageData[1].Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var distance))
         {
-            Service.ChatGui.Print("[BMRAI] Invalid distance value.");
+            if (_config.EchoToChat)
+            {
+                Service.ChatGui.Print("[BMRAI] 无效的距离数值。");
+            }
             return;
         }
 
         _config.PreferredDistance = distance;
         if (_config.EchoToChat)
         {
-            Service.ChatGui.Print($"[BMRAI] Preferred distance to slot set to {distance.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
+            Service.ChatGui.Print($"[BMRAI] 与危险区域的额外距离已设为 {distance.ToString(System.Globalization.CultureInfo.InvariantCulture)} 码");
         }
     }
 
     private void HandleMoveDelayCommand(string[] messageData)
     {
-        if (messageData.Length < 2 && _config.EchoToChat)
+        if (messageData.Length < 2)
         {
-            Service.ChatGui.Print("[BMRAI] Missing delay value.");
+            if (_config.EchoToChat)
+            {
+                Service.ChatGui.Print("[BMRAI] 缺少延迟数值。");
+            }
             return;
         }
 
-        if (!float.TryParse(messageData[1].Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var delay) && _config.EchoToChat)
+        if (!float.TryParse(messageData[1].Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var delay))
         {
-            Service.ChatGui.Print("[BMRAI] Invalid delay value.");
+            if (_config.EchoToChat)
+            {
+                Service.ChatGui.Print("[BMRAI] 无效的延迟数值。");
+            }
             return;
         }
 
         _config.MoveDelay = delay;
         if (_config.EchoToChat)
         {
-            Service.ChatGui.Print($"[BMRAI] Max distance to target set to {delay.ToString(System.Globalization.CultureInfo.InvariantCulture)}s");
+            Service.ChatGui.Print($"[BMRAI] 移动反应延迟已设为 {delay.ToString(System.Globalization.CultureInfo.InvariantCulture)} 秒");
         }
     }
 
@@ -824,9 +937,12 @@ sealed class AIManager : IDisposable
 
     private void ParseAIAutorotationSetCommand(string[] presetName)
     {
-        if (presetName.Length < 2 && _config.EchoToChat)
+        if (presetName.Length < 2)
         {
-            Service.ChatGui.Print("No valid preset name provided.");
+            if (_config.EchoToChat)
+            {
+                Service.ChatGui.Print("未提供有效的预设名称。");
+            }
             return;
         }
 

@@ -43,6 +43,34 @@ public enum IconID : uint
 
 sealed class Paradox(BossModule module) : Components.SimpleAOEs(module, (uint)AID.Paradox, 5f);
 sealed class Petrifaction(BossModule module) : Components.CastGaze(module, (uint)AID.Petrifaction);
+
+sealed class CircleOfFlames(BossModule module) : Components.UniformStackSpread(module, default, 5f)
+{
+    public override void OnCastFinished(Actor caster, ActorCastInfo spell)
+    {
+        if (spell.Action.ID == (uint)AID.Petrifaction)
+        {
+            var party = Raid.WithoutSlot();
+            for (var i = 0; i < party.Length; ++i)
+                AddSpread(party[i]);
+        }
+    }
+
+    public override void OnEventCast(Actor caster, ActorCastEvent spell)
+    {
+        if (spell.Action.ID == (uint)AID.CircleOfFlames && ++NumCasts >= 2)
+        {
+            NumCasts = 0;
+            Spreads.Clear();
+        }
+    }
+
+    public int NumCasts;
+}
+
+sealed class FormNaga(BossModule module) : Components.CastHint(module, (uint)AID.WeighingOfTheHeart1, "那伽形态：背对，然后两次分散伤害");
+sealed class FormMachina(BossModule module) : Components.CastHint(module, (uint)AID.WeighingOfTheHeart2, "机械形态：双人分摊，随后小队分摊");
+sealed class FormCobra(BossModule module) : Components.CastHint(module, (uint)AID.WeighingOfTheHeart3, "眼镜蛇形态：提升伤害并顺劈");
 sealed class Ka(BossModule module) : Components.SimpleAOEs(module, (uint)AID.Ka, new AOEShapeCone(45f, 30f.Degrees()));
 sealed class GaseousBomb(BossModule module) : Components.StackWithIcon(module, (uint)IconID.Stack, (uint)AID.GaseousBomb, 5f, 4.1d, 4, 4);
 
@@ -98,6 +126,10 @@ sealed class D062HarmachisStates : StateMachineBuilder
         TrivialPhase()
             .ActivateOnEnter<Paradox>()
             .ActivateOnEnter<Petrifaction>()
+            .ActivateOnEnter<CircleOfFlames>()
+            .ActivateOnEnter<FormNaga>()
+            .ActivateOnEnter<FormMachina>()
+            .ActivateOnEnter<FormCobra>()
             .ActivateOnEnter<Ka>()
             .ActivateOnEnter<GaseousBomb>()
             .ActivateOnEnter<BallisticMissile>()

@@ -120,6 +120,18 @@ public sealed class DSW2Config() : ConfigNode()
     [PropertyDisplay("P3 点数塔：优先向逆时针塔机动（而非顺时针）")]
     public bool P3DarkdragonDiveCounterPreferCCWFlex = false;
 
+    public enum P5HeavensflameStrategy
+    {
+        [PropertyDisplay("LPDU：图形固定站位")]
+        LPDU,
+
+        [PropertyDisplay("NAUR / APD：死宣固定站位，无死宣调整")]
+        NAUR,
+    }
+
+    [PropertyDisplay("P5 至天之阵：死刻（手柄图形站位）")]
+    public P5HeavensflameStrategy P5HeavensflamePositions = P5HeavensflameStrategy.LPDU;
+
     public enum P6MortalVow
     {
         [PropertyDisplay("不假设任何顺序")]

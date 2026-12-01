@@ -1,6 +1,6 @@
 namespace BossMod.Components;
 
-public abstract class CleansableDebuff(BossModule module, uint statusID, string noun = "Doom", string adjective = "doomed") : BossComponent(module)
+public abstract class CleansableDebuff(BossModule module, uint statusID, string noun = "死亡宣告", string adjective = "受到死亡宣告") : BossComponent(module)
 {
     private readonly List<Actor> _affected = [];
     private readonly List<Actor> _pending = [];
@@ -64,18 +64,18 @@ public abstract class CleansableDebuff(BossModule module, uint statusID, string 
             {
                 if (!(actor.Role == Role.Healer || actor.Class == Class.BRD))
                 {
-                    hints.Add($"You were {Adjective}! Get cleansed fast.");
+                    hints.Add($"你已{Adjective}，尽快解除！");
                 }
                 else
                 {
-                    hints.Add($"Cleanse yourself! ({Noun}).");
+                    hints.Add($"解除自身状态：{Noun}！");
                 }
             }
             else if (actor.Role == Role.Healer || actor.Class == Class.BRD)
             {
                 for (var i = 0; i < count; ++i)
                 {
-                    hints.Add($"Cleanse {_affected[i].Name}! ({Noun})");
+                    hints.Add($"解除 {_affected[i].Name} 的{Noun}！");
                 }
             }
         }

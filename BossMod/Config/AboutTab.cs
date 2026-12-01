@@ -48,10 +48,10 @@ public sealed class AboutTab(DirectoryInfo? replayDir)
         ImGui.Spacing();
         DrawSection("自动移动系统",
         [
-            "在Boss战斗中自动化移动。",
             "根据Boss模块确定的安全区域（在雷达上可见）自动移动你的角色。",
             "不应在与陌生人组队时使用。",
             "可被其他插件调用以实现全副本自动化。",
+            "仅身位模式只会移动到目标侧面或背面，战斗机制由你自行处理。",
         ]);
         ImGui.Spacing();
         DrawSection("回放",

@@ -1,4 +1,4 @@
-﻿using Dalamud.Bindings.ImGui;
+using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Utility.Raii;
 using RebornMaterial;
@@ -38,6 +38,7 @@ internal sealed class HomePage(DirectoryInfo? replayDir, Action<string> navigate
         new("自动移动", FontAwesomeIcon.Robot, nameof(AI.AIConfig), "自动移动设置",
         [
             "将角色移动到战斗模块在雷达上标出的安全位置。",
+            "仅身位模式只会移动到目标侧面或背面，战斗机制由你自行处理。",
             "请勿在与陌生玩家组队时使用。",
         ]),
         new("回放", FontAwesomeIcon.Film, nameof(ReplayManagementConfig), "回放设置",
