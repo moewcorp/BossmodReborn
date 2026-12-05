@@ -1,4 +1,4 @@
-﻿namespace BossMod.Endwalker.Alliance.A22AlthykNymeia;
+namespace BossMod.Endwalker.Alliance.A22AlthykNymeia;
 
 sealed class A22AlthykNymeiaStates : StateMachineBuilder
 {
@@ -7,9 +7,25 @@ sealed class A22AlthykNymeiaStates : StateMachineBuilder
     public A22AlthykNymeiaStates(A22AlthykNymeia module) : base(module)
     {
         _module = module;
-        SimplePhase(0u, SinglePhase, "Single phase")
+        SimplePhase(0u, SinglePhase, "双首领阶段")
             .ActivateOnEnter<Axioma>()
+            .Raw.Update = () => (_module.Althyk()?.IsDeadOrDestroyed ?? true) || (_module.Nymeia()?.IsDeadOrDestroyed ?? true);
+        SimplePhase(1u, CleanupPhase, "剩余首领阶段")
             .Raw.Update = () => (_module.Althyk()?.IsDeadOrDestroyed ?? true) && (_module.Nymeia()?.IsDeadOrDestroyed ?? true);
+    }
+
+    private void CleanupPhase(uint id)
+    {
+        SimpleState(id, 10000f, "狂暴")
+            .ActivateOnEnter<Axioma>()
+            .ActivateOnEnter<MythrilGreataxe>()
+            .ActivateOnEnter<Hydroptosis>()
+            .ActivateOnEnter<Hydrorythmos>()
+            .ActivateOnEnter<SpinnersWheelArcaneAttraction>()
+            .ActivateOnEnter<SpinnersWheelAttractionReversed>()
+            .ActivateOnEnter<SpinnersWheelStayMove>()
+            .ActivateOnEnter<Petrai>()
+            .ActivateOnEnter<Hydrostasis>();
     }
 
     private void SinglePhase(uint id)

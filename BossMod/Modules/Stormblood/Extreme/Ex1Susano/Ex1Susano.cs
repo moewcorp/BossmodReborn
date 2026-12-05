@@ -108,8 +108,8 @@ sealed class DarkLevin(BossModule module) : Components.GenericAOEs(module)
 
     public override void AddGlobalHints(Actor actor, GlobalHints hints)
     {
-        if (Module.Enemies((uint)OID.DarkLevin).Any(static o => !o.IsDead))
-            hints.Add("副坦依次引爆暗雷球（东北、东南、西南、西北）");
+        if (Module.Enemies((uint)OID.DarkLevin).Exists(static o => !o.IsDead))
+            hints.Add("副坦依次引爆紫电（东北、东南、西南、西北）");
     }
 }
 

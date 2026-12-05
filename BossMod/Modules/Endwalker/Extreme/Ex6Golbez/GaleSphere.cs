@@ -1,4 +1,4 @@
-﻿namespace BossMod.Endwalker.Extreme.Ex6Golbez;
+namespace BossMod.Endwalker.Extreme.Ex6Golbez;
 
 sealed class GaleSphere(BossModule module) : Components.GenericAOEs(module)
 {
@@ -32,8 +32,24 @@ sealed class GaleSphere(BossModule module) : Components.GenericAOEs(module)
 
     public override void AddGlobalHints(Actor actor, GlobalHints hints)
     {
-        if (_sides.Count > NumCasts)
-            hints.Add($"Order: {string.Join(" -> ", _sides.Skip(NumCasts))}");
+        if (_sides.Count <= NumCasts)
+            return;
+
+        var order = new StringBuilder("顺序：");
+        for (var i = NumCasts; i < _sides.Count; ++i)
+        {
+            if (i > NumCasts)
+                order.Append(" → ");
+            order.Append(_sides[i] switch
+            {
+                Side.S => "南",
+                Side.E => "东",
+                Side.N => "北",
+                Side.W => "西",
+                _ => "？"
+            });
+        }
+        hints.Add(order.ToString());
     }
 
     // note: PATE 11D5 happens 1.5s before all casts start, but we don't really care

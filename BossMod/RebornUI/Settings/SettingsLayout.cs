@@ -4,6 +4,7 @@ using BossMod.ClassShared;
 using BossMod.Pathfinding;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
+using Dalamud.Interface.Utility.Raii;
 using RebornMaterial;
 
 namespace BossMod.RebornUI;
@@ -30,6 +31,8 @@ internal static class SettingsLayout
 
     public sealed record class Field(string? Label = null, string? Tooltip = null, string? Depends = null, string? Format = null, string[]? Options = null, float? Min = null, float? Max = null,
         M3ColorChoice[]? Choices = null, float Step = 0f, float Factor = 1f, Func<ConfigNode, bool>? EnabledWhen = null);
+
+    private const string RadarHintsSection = "提示";
 
     private static readonly string[] _maturityOptions = ["占位（仅供开发）", "开发中", "已贡献", "已验证", "支持AI"];
 
@@ -123,10 +126,11 @@ internal static class SettingsLayout
                     nameof(BossModuleConfig.WaymarkFontSize), nameof(BossModuleConfig.ShowSigns), nameof(BossModuleConfig.ShowIrrelevantPlayers), nameof(BossModuleConfig.ColorPlayersBasedOnRole),
                     nameof(BossModuleConfig.ShowFocusTargetPlayer), nameof(BossModuleConfig.ShowMeleeRangeIndicator),
                 ]),
-                new("提示", FontAwesomeIcon.CommentDots,
+                new(RadarHintsSection, FontAwesomeIcon.CommentDots,
                 [
                     nameof(BossModuleConfig.ShowPrePullHints), nameof(BossModuleConfig.HintsInSeparateWindow), nameof(BossModuleConfig.HintsInSeparateWindowTransparent),
                     nameof(BossModuleConfig.ShowMechanicTimers), nameof(BossModuleConfig.ShowGlobalHints), nameof(BossModuleConfig.ShowPlayerHints),
+                    nameof(BossModuleConfig.BoldHintText), nameof(BossModuleConfig.HintTextOutline),
                 ]),
                 new("3D world projection", FontAwesomeIcon.Cube,
                 [
@@ -152,12 +156,23 @@ internal static class SettingsLayout
             },
 
             Custom = NoCustom,
-            SectionExtras = static (_, section, _, _) =>
+            SectionExtras = static (node, section, _, _) =>
             {
                 if (section == "雷达窗口" && M3Widgets.RowButton("雷达窗口位置###recenter", "居中",
                     "将雷达窗口移回屏幕中央，也可使用 /bmr radar reset。", icon: FontAwesomeIcon.Crosshairs))
                 {
                     Service.BossModWindow?.RecenterWindow();
+                }
+                else if (section == RadarHintsSection)
+                {
+                    var config = (BossModuleConfig)node;
+                    ImGui.TextUnformatted("提示预览");
+                    using (ImRaii.PushColor(ImGuiCol.Text, Colors.TextColor11))
+                        UIText.DrawHint("即将受到全屏伤害", config);
+                    using (ImRaii.PushColor(ImGuiCol.Text, Colors.Danger))
+                        UIText.DrawHint("离开范围攻击区域！", config);
+                    using (ImRaii.PushColor(ImGuiCol.Text, Colors.Safe))
+                        UIText.DrawHint("已处于安全位置", config);
                 }
             },
         },
